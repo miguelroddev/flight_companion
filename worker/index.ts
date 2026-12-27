@@ -1,6 +1,17 @@
 // The API, on Cloudflare Workers. Only /api/* reaches this: the frontend's
 // files are served without it (see "assets" in wrangler.jsonc).
+import { getBestRoute, getPuzzle, scoreRoute } from "./game.ts";
+import { HttpError } from "./http.ts";
 import { decodeNetwork, type Network } from "./network.ts";
+import {
+  getAirline,
+  getAirport,
+  getRoute,
+  listAirports,
+  listConnectedAirports,
+  listItineraries,
+  listNetwork,
+} from "./routes.ts";
 
 type Env = { DATA: KVNamespace };
 
@@ -8,35 +19,52 @@ type Env = { DATA: KVNamespace };
 // Worker running. New data is picked up by copies started after it is uploaded.
 let network: Network | null = null;
 
-async function loadNetwork(env: Env): Promise<Network | null> {
+async function loadNetwork(env: Env): Promise<Network> {
   if (network === null) {
     const file = await env.DATA.get("network", "arrayBuffer");
-    if (file !== null) network = decodeNetwork(file);
+    if (file === null) throw new HttpError(503, "No flight data loaded: run npm run data:local");
+    network = decodeNetwork(file);
   }
   return network;
 }
 
-function errorResponse(status: number, detail: string): Response {
-  return Response.json({ detail }, { status });
+function answer(network: Network, path: string[], params: URLSearchParams): unknown {
+  const [resource, code, detail] = path;
+  switch (path.length) {
+    case 1:
+      if (resource === "airports") return listAirports(network, params);
+      if (resource === "airlines") return network.airlines;
+      if (resource === "routes") return getRoute(network, params);
+      if (resource === "itineraries") return listItineraries(network, params);
+      if (resource === "network") return listNetwork(network, params);
+      break;
+    case 2:
+      if (resource === "airports") return getAirport(network, code);
+      if (resource === "airlines") return getAirline(network, code);
+      if (resource === "game" && code === "puzzle") return getPuzzle(network, params);
+      if (resource === "game" && code === "best") return getBestRoute(network, params);
+      if (resource === "game" && code === "score") return scoreRoute(network, params);
+      break;
+    case 3:
+      if (resource === "airports" && detail === "routes") {
+        return listConnectedAirports(network, code, params);
+      }
+  }
+  throw new HttpError(404, "Not Found");
 }
 
 export default {
   async fetch(request, env) {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return errorResponse(405, "Method Not Allowed");
-    }
-    const network = await loadNetwork(env);
-    if (network === null) {
-      return errorResponse(503, "No flight data loaded: run npm run data:local");
-    }
-
-    switch (new URL(request.url).pathname) {
-      case "/api/airports":
-        return Response.json(network.airports);
-      case "/api/airlines":
-        return Response.json(network.airlines);
-      default:
-        return errorResponse(404, "Not Found");
+    try {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        throw new HttpError(405, "Method Not Allowed");
+      }
+      const url = new URL(request.url);
+      const path = url.pathname.slice("/api/".length).split("/");
+      return Response.json(await answer(await loadNetwork(env), path, url.searchParams));
+    } catch (error) {
+      if (!(error instanceof HttpError)) throw error;
+      return Response.json({ detail: error.message }, { status: error.status });
     }
   },
 } satisfies ExportedHandler<Env>;

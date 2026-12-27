@@ -7,6 +7,7 @@
 // git: the data is kept separate from the code.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { Airline, Airport } from "../src/api/flights.ts";
+import { haversineDistanceKm } from "../src/data/geo.ts";
 import { encodeNetwork, UNKNOWN, type Routes } from "../worker/network.ts";
 import { assignAlliances } from "./alliances.ts";
 
@@ -65,16 +66,6 @@ function parseCoordinate(value: string | number | null | undefined): number | nu
   const text = String(value ?? "").split(",")[0].trim();
   const parsed = Number(text);
   return text === "" || Number.isNaN(parsed) ? null : parsed;
-}
-
-function greatCircleKm(a: AirportRow, b: AirportRow): number {
-  const radians = (degrees: number) => (degrees * Math.PI) / 180;
-  const lat1 = radians(a.lat);
-  const lat2 = radians(b.lat);
-  const h =
-    Math.sin((lat2 - lat1) / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(radians(b.lng - a.lng) / 2) ** 2;
-  return Math.round(2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h))));
 }
 
 // Airports usable as a map pin, by IATA code. Merged-away codes are left out.
@@ -193,7 +184,10 @@ function main() {
       row.minutes === null ? UNKNOWN : uint16(row.minutes, "duration"),
     ),
     distanceKm: Uint16Array.from(rows, (row) =>
-      uint16(greatCircleKm(airports[row.source], airports[row.destination]), "distance"),
+      uint16(
+        Math.round(haversineDistanceKm(airports[row.source], airports[row.destination])),
+        "distance",
+      ),
     ),
   };
 

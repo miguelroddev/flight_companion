@@ -37,6 +37,11 @@ export type Network = {
   // By name
   airlines: Airline[];
   routes: Routes;
+  // Index into airports, by IATA code
+  airportIndex: Map<string, number>;
+  // The routes leaving airport i are firstRoute[i] up to, not including,
+  // firstRoute[i + 1].
+  firstRoute: Uint32Array;
 };
 
 type Header = {
@@ -85,12 +90,18 @@ export function decodeNetwork(file: ArrayBuffer): Network {
     distanceKm: column("distanceKm"),
   };
 
-  const counts = new Uint32Array(header.airports.length);
-  for (const source of routes.source) counts[source]++;
+  const firstRoute = new Uint32Array(header.airports.length + 1);
+  for (const source of routes.source) firstRoute[source + 1]++;
+  for (let i = 1; i < firstRoute.length; i++) firstRoute[i] += firstRoute[i - 1];
   return {
-    airports: header.airports.map((airport, i) => ({ ...airport, routeCount: counts[i] })),
+    airports: header.airports.map((airport, i) => ({
+      ...airport,
+      routeCount: firstRoute[i + 1] - firstRoute[i],
+    })),
     airlines: header.airlines,
     routes,
+    airportIndex: new Map(header.airports.map(({ iata }, i) => [iata, i])),
+    firstRoute,
   };
 }
 
