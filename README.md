@@ -91,8 +91,9 @@ Corrections to the borrowed data live in `scripts/build-data.ts`, and alliance m
 ```bash
 npm run lint
 npm run build    # type checks, then builds
-npm run deploy   # builds and publishes to Cloudflare
 ```
+
+Every push to `main` is built and published by Cloudflare. `npm run deploy` does the same from your machine. New data is separate: `npm run data:remote` uploads it, and the site picks it up from its next deploy at the latest.
 
 ## 🗺️ Roadmap
 
