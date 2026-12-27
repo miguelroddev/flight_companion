@@ -35,17 +35,43 @@ const CONCURRENCY = 4;
 const RETRIES = 4;
 
 // Checked by hand: the names differ, but it is the same airline (spelling,
-// abbreviation, or a rename such as GoAir -> Go First, Bearskin -> Perimeter).
+// abbreviation, or a rename such as Bearskin -> Perimeter).
 const SAME_AIRLINE = new Set([
   "4B", "5F", "5L", "5U", "5Z", "7G", "7P", "8J", "8W", "BT", "BU", "CAT",
-  "DX", "FP", "FZ", "G8", "JL", "JV", "KB", "LT", "NH", "OP", "OV", "P2",
-  "PE", "PM", "SK", "SV", "TW", "UO", "WF", "WM", "Y2", "YR", "ZL",
+  "DX", "FP", "FZ", "IQ", "JL", "JV", "KB", "KS", "LT", "MY", "NH", "ON", "OP",
+  "OV", "P2", "PE", "PM", "SK", "SV", "TW", "UO", "WF", "WM", "WU", "Y2", "YR",
+  "ZL",
   // Our data calls G5 "Gestair", a Spanish charter firm, but all ~600 of its
   // routes are within China: it is China Express Airlines, as Kiwi says.
   "G5",
 ]);
-// Checked by hand: the names look alike, but Kiwi's logo is someone else's.
-const WRONG_AIRLINE = new Set([]);
+// Checked by hand: Kiwi's logo, or the one on disk, is someone else's, mostly the
+// airline that had the code before. These are neither fetched nor shown. After
+// putting the right logo in public/airline-logos, take its code out of here.
+const WRONG_AIRLINE = new Set([
+  "3B", "4P", "4U", "BH", "CH", "E2", "E4", "FT", "G8", "LC", "NA", "PI", "UH",
+]);
+// Checked by hand: airlines Kiwi has under another code than our data, often
+// because it still gives ours to the airline that had it before.
+const KIWI_CODES = {
+  "3P": "2W", // World2Fly Portugal, as World2Fly
+  "6G": "RER", // Aeroregional
+  "8Y": "IOS", // Isles of Scilly Skybus
+  A7: "ALS", // Fly ALS
+  AWG: "A2", // Animawings
+  BB: "BAY", // Fly Erbil
+  CS: "GM", // Chair Airlines
+  D6: "S6", // Sunrise Airways (Dominicana), as Sunrise Airways
+  G6: "GXA", // GlobalX Airlines
+  KV: "SSJ", // KrasAvia
+  LI: "DU", // Air Liaison
+  TBZ: "I3", // ATA Airlines
+  TI: "TROPOCEAN", // Tropic Ocean Airways
+  TOM: "BY", // TUI
+  VD: "V4", // Vieques Air Link
+  WP: "WSG", // Wasaya Airways
+  Z6: "S6", // Sunrise Airways (Dominica), as Sunrise Airways
+};
 
 const force = process.argv.includes("--force");
 
@@ -145,20 +171,21 @@ async function main() {
         continue;
       }
 
-      const theirName = kiwiNames.get(code);
+      const kiwiCode = KIWI_CODES[code] ?? code;
+      const theirName = kiwiNames.get(kiwiCode);
       if (theirName === undefined || WRONG_AIRLINE.has(code)) {
         report.unknown.push(`${code}  ${name}`);
         continue;
       }
 
-      const verdict = SAME_AIRLINE.has(code) ? "match" : compareNames(name, theirName);
+      const verdict = SAME_AIRLINE.has(code) || code in KIWI_CODES ? "match" : compareNames(name, theirName);
       if (verdict === "mismatch") {
         report.mismatch.push(`${code}  ours: ${name}  |  kiwi: ${theirName}`);
         continue;
       }
 
       try {
-        const response = await get(logoUrl(code));
+        const response = await get(logoUrl(kiwiCode));
         const image = Buffer.from(await response.arrayBuffer());
         if (!response.ok && response.status !== 404) {
           report.failed.push(`${code}  HTTP ${response.status}; rerun to retry`);
@@ -178,10 +205,11 @@ async function main() {
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-  // Everything on disk counts, hand-placed files included.
+  // Everything on disk counts, hand-placed files included, but for the wrong ones.
   const available = readdirSync(LOGO_DIR)
     .filter((file) => file.endsWith(".png"))
     .map((file) => file.slice(0, -4))
+    .filter((code) => !WRONG_AIRLINE.has(code))
     .sort();
   writeFileSync(
     MANIFEST,
