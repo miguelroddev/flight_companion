@@ -25,9 +25,6 @@ const MEMBERS: Record<string, [Alliance, string]> = {
   AI: ["star_alliance", "Air India"],
   NZ: ["star_alliance", "Air New Zealand"],
   NH: ["star_alliance", "ANA"],
-  // Leaves Star on 16 Dec 2026 and merges into Korean Air (KE, SkyTeam) the
-  // next day: delete this line then.
-  OZ: ["star_alliance", "Asiana Airlines"],
   OS: ["star_alliance", "Austrian Airlines"],
   AV: ["star_alliance", "AVIANCA"],
   SN: ["star_alliance", "Brussels Airlines"],

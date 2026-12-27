@@ -38,7 +38,7 @@ const BOGUS_ROUTES: readonly (readonly [string, string])[] = [
 ];
 
 // One airport the borrowed lists under two codes, checked by hand (found with
-// backend/app/close_airports.py): the first code's routes move onto the second
+// close-airports.ts): the first code's routes move onto the second
 // and the first is dropped, so the map shows one pin.
 const AIRPORT_MERGES: Record<string, string> = {
   // Palm Beach's code changed from PBI to DJT in 2026, and a few routes are

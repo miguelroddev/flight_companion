@@ -25,16 +25,11 @@ dist-ssr
 *.sw?
 src/assets/generated_stuff/
 
-# Backend (Python)
-__pycache__
-*.pyc
-backend/.venv
-backend/venv
-
-# Downloaded route data (fetched by backend/app/import_routes.py, kept separate from the code)
+# Downloaded route data and what scripts/build-data.ts makes of it, kept separate from the
+# code
 backend/data/
 
-# Database dumps produced by scripts/push-data.ps1
+# Database dumps
 *.sql
 
 # Cloudflare: local KV data and build state

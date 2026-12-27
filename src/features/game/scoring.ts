@@ -1,6 +1,6 @@
 import type { Difficulty, GamePuzzle, GameRoute } from "../../api/flights";
 
-// Mirrors backend/app/route_game.py, which does the scoring itself; these are
+// Mirrors worker/game.ts, which does the scoring itself; these are
 // only for telling the player the rules.
 export const PERFECT_SCORE = 1000;
 // Off the route's score for every flight more than the best route takes.

@@ -11,7 +11,8 @@
     "data:build": "node scripts/build-data.ts",
     "data:local": "npm run data:build && wrangler kv key put network --binding DATA --local --path backend/data/network.bin",
     "data:remote": "npm run data:build && wrangler kv key put network --binding DATA --remote --path backend/data/network.bin",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "data:close": "node scripts/close-airports.ts"
   },
   "dependencies": {
     "maplibre-gl": "^5.24.0",

@@ -36,7 +36,7 @@ function placeName(airport: Airport) {
 
 // The route game: get from one airport to another with no direct flight
 // between them, a flight at a time, picked on the map. Scored on arrival
-// against the best route there is (backend/app/route_game.py).
+// against the best route there is (worker/game.ts).
 //
 // /play?difficulty=medium&seed=123 opens that puzzle straight away, which is
 // how a shared result links back to the same game.
