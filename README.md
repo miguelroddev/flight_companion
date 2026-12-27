@@ -2,7 +2,7 @@
 
 https://flightcompanion.miguelrodrigues.dev
 
-Flight Companion is a full-stack web application for exploring airports, flight routes, and connections on an interactive world map. It covers 3,743 airports, 606 airlines, and 88,936 airline routes.
+Flight Companion is a full-stack web application for exploring airports, flight routes, and connections on an interactive world map. It covers 3,755 airports, 618 airlines, and 89,183 airline routes.
 
 It is inspired by platforms such as FlightConnections, and is also a practical way to learn modern web development, full-stack architecture, cloud deployment, and geospatial UI development.
 
@@ -41,7 +41,7 @@ Browser
                                                        network, one 1.3 MB file
 ```
 
-There is no database. The data is read-only and small, so the Worker loads all of it once and answers every request from memory: scanning all 88,936 routes takes about a millisecond. The routes are stored as packed 16-bit columns that need no parsing (`worker/network.ts`).
+There is no database. The data is read-only and small, so the Worker loads all of it once and answers every request from memory: scanning all 89,183 routes takes about a millisecond. The routes are stored as packed 16-bit columns that need no parsing (`worker/network.ts`).
 
 An earlier version ran FastAPI and PostgreSQL in Docker on AWS EC2. It is in the git history, up to commit `c094a7a`.
 
