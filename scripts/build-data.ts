@@ -1,6 +1,7 @@
 // Turns the borrowed routes into the single data file the Worker serves from.
 //
-//   npm run data:local   builds it and loads it for "npm run dev"
+//   npm run data:local    builds it and loads it for "npm run dev"
+//   npm run data:remote   builds it and uploads it to the live site
 //
 // Reads backend/data/airline_routes.json, which borrowed_airline_routes.py in the
 // same folder downloads, and writes backend/data/network.bin. Both stay out of
@@ -191,7 +192,13 @@ function main() {
     ),
   };
 
-  const file = encodeNetwork({ airports, airlines }, routes);
+  const routeCounts = new Uint32Array(airports.length);
+  for (const source of routes.source) routeCounts[source]++;
+  const file = encodeNetwork(
+    airports.map((airport, i) => ({ ...airport, routeCount: routeCounts[i] })),
+    airlines,
+    routes,
+  );
   writeFileSync(OUTPUT, file);
   console.log(
     `${airports.length} airports, ${airlines.length} airlines, ${rows.length} routes: ` +

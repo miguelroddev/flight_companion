@@ -5,8 +5,8 @@
 // takes about a millisecond, and Cloudflare's free plan bills a D1 database
 // per row scanned, which filtering the map would exhaust in a few clicks.
 //
-// Stored as one file: a JSON header with the airports and airlines, then the
-// routes as packed 16-bit columns, which need no parsing. encodeNetwork runs in
+// Stored as one file: the airports and the airlines as JSON, then the routes as
+// packed 16-bit columns, which need no parsing. encodeNetwork runs in
 // scripts/build-data.ts and decodeNetwork in the Worker.
 import type { Airline, Airport } from "../src/api/flights.ts";
 
@@ -44,37 +44,41 @@ export type Network = {
   firstRoute: Uint32Array;
 };
 
-type Header = {
-  airports: Omit<Airport, "routeCount">[];
-  airlines: Airline[];
-  routeCount: number;
-};
+// The lengths the file starts with: of both JSON lists, in bytes, and of every
+// column.
+const PREFIX_BYTES = 3 * Uint32Array.BYTES_PER_ELEMENT;
 
-export function encodeNetwork(
-  { airports, airlines }: Pick<Header, "airports" | "airlines">,
-  routes: Routes,
-): Uint8Array {
-  const header = new TextEncoder().encode(
-    JSON.stringify({ airports, airlines, routeCount: routes.length } satisfies Header),
-  );
-  const start = columnsStart(header.length);
+export function encodeNetwork(airports: Airport[], airlines: Airline[], routes: Routes): Uint8Array {
+  const lists = [airports, airlines].map((list) => new TextEncoder().encode(JSON.stringify(list)));
+  const lengths = [lists[0].length, lists[1].length, routes.length];
+  const start = columnsStart(lengths[0], lengths[1]);
   const columnBytes = routes.length * Uint16Array.BYTES_PER_ELEMENT;
   const file = new Uint8Array(start + COLUMNS.length * columnBytes);
-  new DataView(file.buffer).setUint32(0, header.length, true);
-  file.set(header, 4);
+  new Uint32Array(file.buffer, 0, lengths.length).set(lengths);
+  file.set(lists[0], PREFIX_BYTES);
+  file.set(lists[1], PREFIX_BYTES + lengths[0]);
   COLUMNS.forEach((name, i) => {
     new Uint16Array(file.buffer, start + i * columnBytes, routes.length).set(routes[name]);
   });
   return file;
 }
 
+// The list of every airport as JSON, ready to send: the largest answer there is
+// and the first one every visitor asks for, so it is never built from scratch.
+export function airportsJson(file: ArrayBuffer): Uint8Array<ArrayBuffer> {
+  const [airportsLength] = new Uint32Array(file, 0, 1);
+  return new Uint8Array(file, PREFIX_BYTES, airportsLength);
+}
+
 export function decodeNetwork(file: ArrayBuffer): Network {
-  const headerLength = new DataView(file).getUint32(0, true);
-  const header: Header = JSON.parse(
-    new TextDecoder().decode(new Uint8Array(file, 4, headerLength)),
+  const [airportsLength, airlinesLength, length] = new Uint32Array(file, 0, 3);
+  const parse = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes));
+  const airports: Airport[] = parse(airportsJson(file));
+  const airlines: Airline[] = parse(
+    new Uint8Array(file, PREFIX_BYTES + airportsLength, airlinesLength),
   );
-  const length = header.routeCount;
-  const start = columnsStart(headerLength);
+
+  const start = columnsStart(airportsLength, airlinesLength);
   const column = (name: (typeof COLUMNS)[number]) =>
     new Uint16Array(
       file,
@@ -90,23 +94,22 @@ export function decodeNetwork(file: ArrayBuffer): Network {
     distanceKm: column("distanceKm"),
   };
 
-  const firstRoute = new Uint32Array(header.airports.length + 1);
-  for (const source of routes.source) firstRoute[source + 1]++;
-  for (let i = 1; i < firstRoute.length; i++) firstRoute[i] += firstRoute[i - 1];
+  const firstRoute = new Uint32Array(airports.length + 1);
+  airports.forEach(({ routeCount }, i) => {
+    firstRoute[i + 1] = firstRoute[i] + routeCount;
+  });
   return {
-    airports: header.airports.map((airport, i) => ({
-      ...airport,
-      routeCount: firstRoute[i + 1] - firstRoute[i],
-    })),
-    airlines: header.airlines,
+    airports,
+    airlines,
     routes,
-    airportIndex: new Map(header.airports.map(({ iata }, i) => [iata, i])),
+    airportIndex: new Map(airports.map(({ iata }, i) => [iata, i])),
     firstRoute,
   };
 }
 
-// The header follows its own 4-byte length, padded to an even offset because
-// 16-bit columns cannot start on an odd one.
-function columnsStart(headerLength: number): number {
-  return 4 + headerLength + (headerLength % 2);
+// Right after the lists, padded to an even offset because 16-bit columns cannot
+// start on an odd one.
+function columnsStart(airportsLength: number, airlinesLength: number): number {
+  const end = PREFIX_BYTES + airportsLength + airlinesLength;
+  return end + (end % 2);
 }
