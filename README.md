@@ -76,15 +76,16 @@ The app and its API are then at http://localhost:5174. The port is strict: if so
 
 ### Data
 
-The route data is not in this repository, because it is kept separate from the code. Without it the app runs, but the API answers with an error. The scripts expect the borrowed routes in `backend/data/airline_routes.json`:
+The route data is not in this repository, because it is kept separate from the code. Without it the app runs, but the API answers with an error. The scripts expect a downloaded refresh in `backend/data/refresh-<date>`:
 
 | Command | What it does |
 |---|---|
+| `npm run data:convert` | Turns the newest refresh into `backend/data/airline_routes.json`, which the others read |
 | `npm run data:local` | Builds the data file and loads it for `npm run dev` |
 | `npm run data:remote` | Builds it and uploads it to the live site |
 | `npm run data:close` | Lists airports suspiciously close together, to find duplicates |
 
-Corrections to the borrowed data live in `scripts/build-data.ts`, and alliance membership in `scripts/alliances.ts`.
+Corrections to the borrowed data live in `scripts/build-data.ts`, airlines the source wrongly marks as not carrying passengers in `scripts/convert-refresh.ts`, and alliance membership in `scripts/alliances.ts`.
 
 ### Checks and Deployment
 

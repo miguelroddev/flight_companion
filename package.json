@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "data:convert": "node scripts/convert-refresh.ts",
     "data:build": "node scripts/build-data.ts",
     "data:local": "npm run data:build && wrangler kv key put network --binding DATA --local --path backend/data/network.bin",
     "data:remote": "npm run data:build && wrangler kv key put network --binding DATA --remote --path backend/data/network.bin",

@@ -3,9 +3,9 @@
 //   npm run data:local    builds it and loads it for "npm run dev"
 //   npm run data:remote   builds it and uploads it to the live site
 //
-// Reads backend/data/airline_routes.json, which borrowed_airline_routes.py in the
-// same folder downloads, and writes backend/data/network.bin. Both stay out of
-// git: the data is kept separate from the code.
+// Reads backend/data/airline_routes.json, which convert-refresh.ts makes from a
+// downloaded refresh, and writes backend/data/network.bin. Both stay out of git:
+// the data is kept separate from the code.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { Airline, Airport } from "../src/api/flights.ts";
 import { haversineDistanceKm } from "../src/data/geo.ts";
@@ -28,6 +28,7 @@ type BorrowedAirport = {
 };
 
 type AirportRow = Omit<Airport, "routeCount">;
+type AirlineIdentity = { iata: string; name: string };
 
 // Airport pairs the borrowed has routes between that no airline flies, checked by
 // hand. Dropped in both directions.
@@ -35,7 +36,44 @@ const BOGUS_ROUTES: readonly (readonly [string, string])[] = [
   // Karshi, Uzbekistan to Resende, a small airfield in Brazil: a 19-hour
   // "Uzbekistan Airways" flight that does not exist.
   ["KSQ", "REZ"],
+  // United Nigeria's flights to Bayelsa, Nigeria, whose airport has no code of
+  // its own, filed under Bastia's in Corsica.
+  ["LOS", "BIA"],
+  ["ABV", "BIA"],
+  // Myanmar domestic flights of 40 to 90 minutes, filed under Noosa's code in
+  // Australia. The times fit Mandalay, but nothing confirms it.
+  ["NSA", "RGN"],
+  ["NSA", "THL"],
+  ["NSA", "NYU"],
+  ["NSA", "HEH"],
 ];
+
+// Airport pairs whose flying times are wrong, checked by hand. They are left
+// unknown in both directions, whatever the airline.
+const BOGUS_DURATIONS: readonly (readonly [string, string])[] = [
+  // Anambra to Lagos and Abuja, under 400 km: 3 hours out and 23 back.
+  ["ANA", "LOS"],
+  ["ANA", "ABV"],
+  // Two Kodiak Island seaplane bases 16 km apart: 23 hours.
+  ["KOY", "KMY"],
+];
+
+// No airliner covers the ground faster than this, takeoff and landing included.
+// A shorter flying time is an error in the borrowed (Cancun to Havana in 7
+// minutes, mostly time zones) and is left unknown.
+const MAX_SPEED_KMH = 1150;
+
+// Airlines the borrowed names wrongly, checked by hand: the code has moved on to
+// another airline.
+const AIRLINE_NAMES: Record<string, string> = {
+  BB: "Fly Erbil", // Seaborne Airlines
+  LI: "Air Liaison", // LIAT
+};
+
+// Seaborne Airlines still shares BB with Fly Erbil. Its one route in the data,
+// the St. Thomas to St. Croix seaplane, goes under its ICAO code instead.
+const SEABORNE: AirlineIdentity = { iata: "SBS", name: "Seaborne Airlines" };
+const SEABORNE_AIRPORTS = new Set(["SPB", "SSB"]);
 
 // One airport the borrowed lists under two codes, checked by hand (found with
 // close-airports.ts): the first code's routes move onto the second
@@ -48,6 +86,9 @@ const AIRPORT_MERGES: Record<string, string> = {
   // (MLH), and airlines file under either. BSL's city already names Mulhouse,
   // so a search for it still finds the airport.
   MLH: "BSL",
+  // Alexandria's airport, Borg El Arab, took over the code of the closed one in
+  // the city in 2026.
+  HBE: "ALY",
 };
 
 // Airports the borrowed describes wrongly, checked by hand: these fields replace
@@ -60,6 +101,26 @@ const AIRPORT_FIXES: Record<string, Partial<AirportRow>> = {
   // to Delhi and Kolkata say. The borrowed had it as Naha Air Force Base, on top
   // of Okinawa's airport.
   AHA: { name: "Maa Mahamaya Airport", city: "Ambikapur", lat: 22.98725, lng: 83.196139 },
+  // Still at the closed airport the code used to belong to (see HBE above).
+  ALY: { lat: 30.932481, lng: 29.696462 },
+  // ANA is Anambra's airport in Nigeria, as its United Nigeria routes to Lagos
+  // and Abuja say. The borrowed has it as an airstrip in Kenya.
+  ANA: {
+    name: "Chinua Achebe International Airport",
+    city: "Anambra",
+    lat: 6.2672,
+    lng: 6.8713,
+  },
+  // Three degrees too far east: it is 27 km from Gizo, its one route.
+  VEV: { lat: -7.9128, lng: 156.706 },
+  // Was put next to Chub Cay, 145 km to the east.
+  CXY: { name: "Cat Cay Airport", lat: 25.555, lng: -79.276 },
+  // In the right place, under the name of a coast guard station in Alaska.
+  SKJ: { name: "Singkawang Airport" },
+  // The borrowed has no coordinates for these. Leshan opened in December 2026.
+  LSG: { lat: 29.4425, lng: 103.7389 },
+  DEJ: { lat: 28.121, lng: 108.1631 },
+  PSD: { lat: 31.2794, lng: 32.24 },
 };
 
 // The borrowed occasionally yields null, or a stray trailing comma.
@@ -89,6 +150,24 @@ function collectAirports(borrowed: Record<string, BorrowedAirport>): Map<string,
   return airports;
 }
 
+// The pairs as "FROM-TO" keys, in both directions.
+function bothWays(pairs: readonly (readonly [string, string])[]): Set<string> {
+  return new Set(pairs.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
+}
+
+// The airline to show for a borrowed one on a given route.
+function identifyAirline(
+  code: string,
+  name: string | null | undefined,
+  source: string,
+  destination: string,
+): AirlineIdentity {
+  if (code === "BB" && SEABORNE_AIRPORTS.has(source) && SEABORNE_AIRPORTS.has(destination)) {
+    return SEABORNE;
+  }
+  return { iata: code, name: AIRLINE_NAMES[code] ?? (name || code) };
+}
+
 type Service = { source: string; destination: string; airline: string; minutes: number | null };
 
 // One service per airline per direction between two airports, plus the airlines.
@@ -96,7 +175,8 @@ function collectServices(
   borrowed: Record<string, BorrowedAirport>,
   airports: Map<string, AirportRow>,
 ): { services: Service[]; airlines: Airline[] } {
-  const bogus = new Set(BOGUS_ROUTES.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
+  const bogus = bothWays(BOGUS_ROUTES);
+  const bogusDurations = bothWays(BOGUS_DURATIONS);
   const services = new Map<string, Service>();
   const airlines = new Map<string, Airline>();
 
@@ -110,17 +190,23 @@ function collectServices(
       if (destination === source || !airports.has(destination)) continue;
       if (bogus.has(`${source}-${destination}`)) continue;
 
-      const minutes = route.min == null ? null : Math.trunc(Number(route.min));
+      const borrowedMinutes = route.min == null ? null : Math.trunc(Number(route.min));
+      const km = haversineDistanceKm(airports.get(source)!, airports.get(destination)!);
+      const credible =
+        borrowedMinutes !== null &&
+        !bogusDurations.has(`${source}-${destination}`) &&
+        km <= (borrowedMinutes / 60) * MAX_SPEED_KMH;
+      const minutes = credible ? borrowedMinutes : null;
       for (const carrier of route.carriers ?? []) {
-        const airline = carrier.iata;
-        if (!airline) continue;
+        if (!carrier.iata) continue;
+        const { iata: airline, name } = identifyAirline(
+          carrier.iata,
+          carrier.name,
+          source,
+          destination,
+        );
         if (!airlines.has(airline)) {
-          airlines.set(airline, {
-            iata: airline,
-            icao: null,
-            name: carrier.name || airline,
-            alliance: null,
-          });
+          airlines.set(airline, { iata: airline, icao: null, name, alliance: null });
         }
         const key = `${source}-${destination}-${airline}`;
         if (!services.has(key)) services.set(key, { source, destination, airline, minutes });
@@ -145,7 +231,7 @@ function uint16(value: number, what: string): number {
 function main() {
   if (!existsSync(SOURCE)) {
     throw new Error(
-      "backend/data/airline_routes.json not found. Download it first with: python backend/data/borrowed_airline_routes.py",
+      "backend/data/airline_routes.json not found. Make it from a downloaded refresh with: npm run data:convert",
     );
   }
   const borrowed: Record<string, BorrowedAirport> = JSON.parse(readFileSync(SOURCE, "utf8"));
