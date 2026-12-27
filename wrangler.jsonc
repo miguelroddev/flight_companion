@@ -3,6 +3,10 @@
   "name": "flight-companion",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  // Cloudflare creates the DNS record and the HTTPS certificate for it.
+  "routes": [{ "pattern": "flightcompanion.miguelrodrigues.dev", "custom_domain": true }],
+  // The *.workers.dev address, which a route would otherwise turn off.
+  "workers_dev": true,
   "assets": {
     // Paths like /map exist only in React Router, so they get index.html.
     "not_found_handling": "single-page-application",
