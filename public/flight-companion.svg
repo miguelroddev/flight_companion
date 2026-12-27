@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="32" fill="#163983"/>
+  <!-- The flight path stays outside the wing tips. -->
+  <path d="M7 40C18 62 52 59 60 24C60 61 19 72 7 40Z" fill="#48dcff"/>
+  <path transform="translate(-1 -2) rotate(36 31 30)" fill="#fff" d="
+    M31 6 Q34 6 34.5 13 L35 23
+    L52 34 Q53 35 53 36 V39 L34.5 33
+    L33.5 44 L40 49 V52 L31 49.5
+    L22 52 V49 L28.5 44 L27.5 33
+    L9 39 V36 Q9 35 10 34 L27 23
+    L27.5 13 Q28 6 31 6Z"/>
+</svg>

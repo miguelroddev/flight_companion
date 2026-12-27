@@ -225,3 +225,161 @@
   color: var(--text-muted);
   font-size: 12px;
 }
+
+/* The explorer pairs the two searches around one swap button. */
+.route-search .airport-search {
+  width: auto;
+  text-align: left;
+}
+
+.route-search .airport-search-label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-content: center;
+  height: 60px;
+  padding: 0 25px 0 16px;
+  border-radius: 16px 0 0 16px;
+  cursor: text;
+}
+
+.route-search .airport-search:last-child .airport-search-label {
+  padding: 0 10px 0 26px;
+  border-left: 1px solid var(--route-divider);
+  border-radius: 0 16px 16px 0;
+}
+
+.route-search .airport-search-label:hover,
+.route-search .airport-search-label:focus-within {
+  background: var(--route-wash);
+}
+
+.route-search .airport-search-label:focus-within {
+  box-shadow: inset 0 0 0 2px var(--route-action);
+}
+
+.airport-search-icon {
+  grid-row: 1 / 3;
+  align-self: center;
+  color: var(--route-action);
+}
+
+.route-search .airport-search-role {
+  grid-column: 2;
+  position: static;
+  transform: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.route-search .airport-search input,
+.route-search .airport-search-selection {
+  grid-area: 2 / 2;
+  position: static;
+  height: 23px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+  font-size: 15px;
+}
+
+.route-search .airport-search-selection {
+  padding-right: 27px;
+}
+
+.route-search .airport-search-selection-code {
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0;
+  font-size: 16px;
+  letter-spacing: normal;
+}
+
+.route-search .airport-search-selection-place {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.route-search .airport-search-clear {
+  right: 21px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 19px;
+  background: transparent;
+}
+
+.route-search .airport-search:last-child .airport-search-clear {
+  right: 6px;
+}
+
+.route-search .airport-search-clear:hover {
+  background: var(--input-bg);
+}
+
+.route-search .airport-search-clear:focus-visible {
+  outline: 2px solid var(--route-action);
+}
+
+.route-search .airport-suggestions {
+  width: 310px;
+  box-sizing: border-box;
+  background: white;
+  max-height: min(320px, 50dvh);
+}
+
+.route-search .airport-search:last-child .airport-suggestions {
+  right: 0;
+  left: auto;
+}
+
+.route-search .airport-code {
+  color: var(--route-action);
+}
+
+@media (min-width: 761px) and (max-width: 880px), (max-width: 530px) {
+  .airport-search-icon {
+    display: none;
+  }
+
+  .route-search .airport-search-label {
+    grid-template-columns: 0 minmax(0, 1fr);
+    gap: 0;
+    padding-left: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .route-search .airport-search {
+    position: static;
+  }
+
+  .route-search .airport-suggestions {
+    width: 100%;
+  }
+
+  .route-search .airport-search-clear {
+    right: calc(50% + 20px);
+  }
+}
+
+@media (max-width: 430px) {
+  .route-search .airport-search-selection {
+    display: grid;
+    gap: 0;
+    height: auto;
+    font-size: 12px;
+  }
+
+  .route-search .airport-search-selection-place {
+    font-size: 11px;
+  }
+}

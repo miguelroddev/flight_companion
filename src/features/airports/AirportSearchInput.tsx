@@ -7,6 +7,7 @@ import "./AirportSearchInput.css";
 
 type AirportSearchInputProps = {
   label: string;
+  direction?: "departure" | "arrival";
   airports: Airport[];
   selectedAirport: Airport | null;
   onSelect: (airport: Airport) => void;
@@ -18,6 +19,7 @@ type AirportSearchInputProps = {
 // tabbing away) puts the selected airport straight back, untouched.
 function AirportSearchInput({
   label,
+  direction,
   airports,
   selectedAirport,
   onSelect,
@@ -69,7 +71,15 @@ function AirportSearchInput({
 
   return (
     <div className="airport-search" ref={containerRef}>
-      <label className="airport-search-label">
+      <label className="airport-search-label" title={selectedAirport?.name}>
+        {direction && (
+          <svg className="airport-search-icon" viewBox="0 0 24 24" width="21" height="21"
+            fill="currentColor" aria-hidden="true">
+            <path d="M2 20h20v2H2z" />
+            <path transform={direction === "departure" ? "rotate(-18 12 11)" : "rotate(18 12 11)"}
+              d="M2 9h2l2 3h5L7 3h3l6 9h4a2 2 0 0 1 0 4H4z" />
+          </svg>
+        )}
         <span className="airport-search-role">{label}</span>
 
         <input
@@ -77,7 +87,8 @@ function AirportSearchInput({
           type="search"
           value={showingSelection ? "" : query}
           placeholder={
-            showingSelection ? "" : selectedAirport ? `Change ${place}…` : `${label} airport`
+            showingSelection ? "" : selectedAirport ? `Change ${place}…`
+              : direction ? "City or IATA" : `${label} airport`
           }
           aria-label={
             selectedAirport
@@ -104,7 +115,7 @@ function AirportSearchInput({
           <span className="airport-search-selection" aria-hidden="true">
             <strong className="airport-search-selection-code">{selectedAirport.iata}</strong>
             <span className="airport-search-selection-place">{place}</span>
-            {selectedAirport.city && (
+            {!direction && selectedAirport.city && (
               <span className="airport-search-selection-name">{selectedAirport.name}</span>
             )}
           </span>

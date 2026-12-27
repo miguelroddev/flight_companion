@@ -28,6 +28,16 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+export function GamepadIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 5h8c4 0 5 5 6 11 .5 4-3 5-6-1H8c-3 6-6.5 5-6 1C3 10 4 5 8 5Z" />
+      <path d="M6 10h4M8 8v4m7-1h.1m2.4-2h.1" />
+    </svg>
+  );
+}
+
 export function Icon({ name, className }: { name: IconName; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className ? `game-icon ${className}` : "game-icon"} aria-hidden="true">

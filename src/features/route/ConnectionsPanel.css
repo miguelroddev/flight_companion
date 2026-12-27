@@ -1,101 +1,152 @@
-.connection-options {
+.connections-header {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  padding: 5px 16px;
+  min-height: 32px;
+}
 
+.connection-options {
   margin: 0;
   padding: 0;
-
   list-style: none;
+}
+
+/* Separate each pair of stops, keeping single-stop results compact. */
+.connection-options[data-stops="2"] {
+  padding: 10px;
+  border-top: 1px solid var(--route-divider);
+  background: var(--route-wash);
+}
+
+.connection-options[data-stops="2"] li + li {
+  margin-top: 9px;
+}
+
+.connection-options[data-stops="2"] .connection-option {
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid #d5e0ed;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 1px 2px rgb(22 40 84 / 5%);
+}
+
+.connection-options[data-stops="2"] .connection-option:hover {
+  border-color: #9cb6df;
+  background: #fafdff;
+}
+
+.connection-options[data-stops="2"] .connection-via {
+  gap: 8px;
+}
+
+.connection-options[data-stops="2"] .connection-stop-code {
+  position: relative;
+  background: #eaf1ff;
+}
+
+.connection-stop + .connection-stop .connection-stop-code::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  height: 8px;
+  width: 2px;
+  background: #9cb6df;
 }
 
 .connection-option {
   display: flex;
   align-items: center;
   gap: 10px;
-
   width: 100%;
-  padding: 8px 10px;
-
-  border: 1px solid var(--panel-border);
-  border-radius: 8px;
-
-  color: var(--text-primary);
+  min-height: 52px;
+  padding: 8px 13px 8px 16px;
+  border: 0;
+  border-top: 1px solid var(--route-divider);
   background: transparent;
+  color: var(--text-primary);
   font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
-
-  transition:
-    background 160ms ease,
-    border-color 160ms ease;
 }
 
 .connection-option:hover {
-  background: var(--input-bg);
-}
-
-.connection-option[aria-pressed="true"] {
-  border-color: var(--route-selected);
-  background: color-mix(in srgb, var(--route-selected) 8%, transparent);
+  background: #eaf2ff;
 }
 
 .connection-option:focus-visible {
-  outline: 2px solid var(--route-selected);
-  outline-offset: 2px;
+  outline: 2px solid var(--route-action);
+  outline-offset: -2px;
+}
+
+.connection-option svg {
+  color: var(--text-secondary);
 }
 
 .connection-via {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px;
-
+  flex: 1;
   min-width: 0;
-
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.connection-via-label {
-  color: var(--text-muted);
-  font-size: 11px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
 }
 
 .connection-stop {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-}
-
-.connection-stop-separator {
-  margin-right: 1px;
-
-  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .connection-stop-code {
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 25px;
+  background: var(--route-wash);
+  color: var(--route-action);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.connection-stop-city {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.connection-fastest {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #00775d;
 }
 
 .connection-time {
-  flex: none;
+  text-align: right;
+}
 
-  color: var(--route-selected-ink);
+.connection-time,
+.connection-leg-time {
+  flex: none;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .connections-note {
-  margin: 2px 0 0;
-
-  color: var(--text-muted);
-  font-size: 10px;
+  display: flex;
+  gap: 7px;
+  padding: 11px 16px calc(11px + env(safe-area-inset-bottom));
+  align-items: center;
+  border-top: 1px solid var(--route-divider);
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin: 0;
 }
 
 .connections-status {
@@ -126,47 +177,49 @@
   color: var(--text-secondary);
 }
 
-/* The chosen itinerary: one card per leg. */
 .connection-legs {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: 0 16px 16px;
+}
 
-  padding: 10px 16px 14px;
-
-  border-top: 1px dashed var(--panel-border);
+.connection-legs .route-airlines-title {
+  margin-bottom: 14px;
+  font-size: 17px;
 }
 
 .connection-leg {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  position: relative;
+  padding-left: 25px;
+}
 
-  padding: 8px 10px;
+.connection-leg:not(:last-child) {
+  padding-bottom: 16px;
+}
 
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-
-  background: var(--logo-backdrop);
+.connection-leg:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 20px;
+  bottom: 1px;
+  border-left: 2px dotted var(--input-border);
 }
 
 .connection-leg-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
 }
 
 .connection-leg-number {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
-  flex: none;
   place-items: center;
-
   width: 18px;
   height: 18px;
-
   border-radius: 50%;
-
-  color: #ffffff;
+  color: white;
   background: var(--route-selected);
   font-size: 10px;
   font-weight: 700;
@@ -174,41 +227,15 @@
 
 .connection-leg-route {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 4px;
-
+  column-gap: 5px;
   min-width: 0;
-
-  font-size: 13px;
-}
-
-.connection-leg-arrow {
-  color: var(--text-muted);
+  font-size: 14px;
 }
 
 .connection-leg-places {
-  overflow: hidden;
   flex-basis: 100%;
-
   color: var(--text-secondary);
-  font-size: 11px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.connection-leg-time {
-  flex: none;
-
-  color: var(--text-primary);
   font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Inside a card the airline rows sit flush with its edges. */
-.connection-leg .route-airlines-list {
-  max-height: 160px;
-  margin: 0 -4px;
 }

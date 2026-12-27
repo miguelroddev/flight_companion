@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
   fetchRoute,
@@ -88,44 +88,36 @@ function LegCard({
 
 function ItineraryOption({
   itinerary,
-  selected,
+  fastest,
   onClick,
 }: {
   itinerary: Itinerary;
-  selected: boolean;
+  fastest: boolean;
   onClick: () => void;
 }) {
   return (
     <li>
-      <button
-        type="button"
-        className="connection-option"
-        aria-pressed={selected}
-        onClick={onClick}
-      >
+      <button type="button" className="connection-option" onClick={onClick}>
         <span className="connection-via">
-          <span className="connection-via-label">via</span>
-          {itinerary.via.map((airport, index) => (
+          {itinerary.via.map((airport) => (
             <span key={airport.iata} className="connection-stop" title={airport.name}>
-              {index > 0 && (
-                <span className="connection-stop-separator" aria-label="then">
-                  ›
-                </span>
-              )}
-              {placeName(airport)}
               <span className="connection-stop-code">{airport.iata}</span>
+              <span className="connection-stop-city">{placeName(airport)}</span>
             </span>
           ))}
         </span>
-        <span className="connection-time">{formatDuration(itinerary.totalMinutes)}</span>
+        <span className="connection-time">
+          {formatDuration(itinerary.totalMinutes)}
+          {fastest && <span className="connection-fastest">Fastest</span>}
+        </span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m6 3 5 5-5 5" stroke="currentColor" strokeWidth="1.6" fill="none" />
+        </svg>
       </button>
     </li>
   );
 }
 
-// Shown in place of the route panel when no direct flight exists: the ways
-// to get there with one stop, or two, fastest first. Picking one expands the
-// panel with a card for each leg.
 function ConnectionsPanel({
   departureAirport,
   arrivalAirport,
@@ -142,6 +134,23 @@ function ConnectionsPanel({
   const selected = selectedIndex === null ? null : itineraries[selectedIndex];
   const stops = result?.stops ?? null;
 
+  const listRef = useRef<HTMLUListElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const previous = useRef<{ index: number; scroll: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (selected) {
+      backRef.current?.focus({ preventScroll: true });
+    } else if (previous.current && listRef.current) {
+      const { scroll, index } = previous.current;
+      listRef.current.scrollTop = scroll;
+      listRef.current.querySelectorAll("button")[index]?.focus({ preventScroll: true });
+      previous.current = null;
+    } else if (!result) {
+      previous.current = null;
+    }
+  }, [selected, result]);
+
   const passAbove = failed
     ? "Unavailable"
     : result === null
@@ -149,9 +158,11 @@ function ConnectionsPanel({
       : stops === null
         ? "No route"
         : `${stops} ${stops === 1 ? "stop" : "stops"}`;
-  const passBelow = itineraries.length
-    ? `from ${formatDuration(itineraries[0].totalMinutes)}`
-    : `${distanceKm.toLocaleString("en-US")} km`;
+  const passBelow = selected
+    ? formatDuration(selected.totalMinutes)
+    : itineraries.length
+      ? `from ${formatDuration(itineraries[0].totalMinutes)}`
+      : `${distanceKm.toLocaleString("en-US")} km`;
 
   return (
     <section className="route-info-panel connections-panel" aria-label="Connections">
@@ -176,64 +187,87 @@ function ConnectionsPanel({
         below={passBelow}
       />
 
-      <div className="route-airlines">
-        {failed && <p className="connections-status">Couldn't search for connections.</p>}
+      {stops === null && (
+        <div className="route-airlines">
+          {failed && <p className="connections-status">Couldn't search for connections.</p>}
 
-        {result === null && !failed && (
-          <p className="connections-status">Looking for connections…</p>
-        )}
+          {result === null && !failed && (
+            <p className="connections-status">Looking for connections…</p>
+          )}
 
-        {result !== null && stops === null && (
-          <div className="connections-empty">
-            <strong>No route with two stops or fewer</strong>
-            <p>
-              We couldn't find a way to fly from {placeName(departureAirport)} to{" "}
-              {placeName(arrivalAirport)} with up to two stops.
-              {filtersActive && " Loosening your filters may help."}
-            </p>
-          </div>
-        )}
+          {result !== null && (
+            <div className="connections-empty">
+              <strong>No route with two stops or fewer</strong>
+              <p>
+                We couldn't find a way to fly from {placeName(departureAirport)} to{" "}
+                {placeName(arrivalAirport)} with up to two stops.
+                {filtersActive && " Loosening your filters may help."}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
-        {stops !== null && (
-          <>
+      {stops !== null && !selected && (
+        <>
+          <div className="connections-header">
             <h2 className="route-airlines-title">
-              No direct flights · {itineraries.length}{" "}
-              {itineraries.length === 1 ? "option" : "options"}
+              {itineraries.length} {itineraries.length === 1 ? "connection" : "connections"}
             </h2>
-
-            <ul className="connection-options">
-              {itineraries.map((itinerary, index) => (
-                <ItineraryOption
-                  key={itinerary.via.map((airport) => airport.iata).join("-")}
-                  itinerary={itinerary}
-                  selected={index === selectedIndex}
-                  onClick={() => onSelect(index === selectedIndex ? null : index)}
-                />
-              ))}
-            </ul>
-
-            <p className="connections-note">Flying time only; layovers are not included.</p>
-          </>
-        )}
-      </div>
+          </div>
+          <ul className="connection-options" data-stops={stops} ref={listRef}>
+            {itineraries.map((itinerary, index) => (
+              <ItineraryOption
+                key={itinerary.via.map((airport) => airport.iata).join("-")}
+                itinerary={itinerary}
+                fastest={itineraries.length > 1 && itinerary.totalMinutes === itineraries[0].totalMinutes}
+                onClick={() => {
+                  previous.current = { index, scroll: listRef.current?.scrollTop ?? 0 };
+                  onSelect(index);
+                }}
+              />
+            ))}
+          </ul>
+        </>
+      )}
 
       {selected && (
-        <div className="connection-legs">
-          <h2 className="route-airlines-title">Your itinerary</h2>
-          {[departureAirport, ...selected.via].map((from, index, starts) => {
-            const to = starts[index + 1] ?? arrivalAirport;
-            return (
-              <LegCard
-                key={`${from.iata}-${to.iata}`}
-                number={index + 1}
-                from={from}
-                to={to}
-                minutes={selected.legMinutes[index]}
-                filters={filters}
-              />
-            );
-          })}
-        </div>
+        <>
+          <div className="connections-header">
+            <button type="button" ref={backRef} className="route-action" onClick={() => onSelect(null)}>
+              <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor"
+                fill="none" strokeWidth="1.5" aria-hidden="true">
+                <path d="M14 8H2m5-5L2 8l5 5" />
+              </svg>
+              All connections
+            </button>
+          </div>
+          <div className="connection-legs">
+            <h2 className="route-airlines-title">Via {selected.via.map(placeName).join(" → ")}</h2>
+            {[departureAirport, ...selected.via].map((from, index, starts) => {
+              const to = starts[index + 1] ?? arrivalAirport;
+              return (
+                <LegCard
+                  key={`${from.iata}-${to.iata}`}
+                  number={index + 1}
+                  from={from}
+                  to={to}
+                  minutes={selected.legMinutes[index]}
+                  filters={filters}
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
+      {stops !== null && (
+        <p className="connections-note">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M8 7v4M8 4.5V6" strokeWidth="1.5" />
+          </svg>
+          Flight time excludes layovers
+        </p>
       )}
     </section>
   );

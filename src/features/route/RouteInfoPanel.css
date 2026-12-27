@@ -2,14 +2,12 @@
   display: flex;
   flex-direction: column;
 
-  width: 300px;
+  width: 310px;
   max-width: calc(100vw - 32px);
-
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-
-  background: var(--panel-bg);
-  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  background: white;
+  box-shadow: var(--float-shadow);
+  letter-spacing: normal;
   color: var(--text-primary);
   /* Set here rather than inherited: #root in index.css centres all text and
      sets a tall line height for the home page, which pushed unaligned airline
@@ -18,11 +16,21 @@
   line-height: 1.3;
 }
 
-/* When the panel is short of room it scrolls as a whole (see MapPage.css);
-   its sections keep their full height rather than squashing into each
-   other. */
-.route-info-panel > * {
+/* Keep the summary and controls visible while the results scroll. */
+.route-pass,
+.route-info-panel > .sheet-header,
+.connections-header,
+.connections-note {
   flex-shrink: 0;
+}
+
+.route-airlines,
+.connection-legs,
+.connection-options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input-border) transparent;
 }
 
 /* The header reads like a boarding pass: origin and destination codes at the
@@ -33,7 +41,9 @@
   align-items: center;
   gap: 10px;
 
-  padding: 14px 16px 12px;
+  padding: 16px 18px;
+  background: linear-gradient(115deg, #11295c, #214fa8);
+  color: white;
 }
 
 .route-endpoint {
@@ -49,9 +59,9 @@
 }
 
 .route-endpoint-code {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -59,8 +69,8 @@
   max-width: 100%;
   overflow: hidden;
 
-  color: var(--text-secondary);
-  font-size: 11px;
+  color: #d9e8ff;
+  font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -74,89 +84,53 @@
   min-width: 84px;
 }
 
-.route-pass-duration {
-  color: var(--text-primary);
-  font-size: 11px;
+.route-pass-duration,
+.route-pass-distance {
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .route-pass-distance {
-  color: var(--text-muted);
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-/* A dashed flight path with the plane at its centre. */
-.route-pass-line {
-  position: relative;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 100%;
-  height: 14px;
-}
-
-.route-pass-line::before {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-
-  border-top: 1.5px dashed var(--input-border);
-  content: "";
-}
-
-.route-pass-plane {
-  position: relative;
-
-  width: 14px;
-  height: 14px;
-  /* Vertical, because the rotation below turns it into the horizontal gap
-     that parts the dashed line around the plane. */
-  padding: 3px 0;
-
-  background: var(--panel-bg);
-  fill: var(--route-selected);
-  transform: rotate(90deg);
-  box-sizing: content-box;
+  color: #d9e8ff;
+  font-weight: 400;
 }
 
 .route-airlines {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  padding: 10px 16px 12px;
-
-  border-top: 1px dashed var(--panel-border);
+  padding: 14px 17px;
 }
 
 .route-airlines-title {
   margin: 0;
-
   font-family: inherit;
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 650;
 }
 
-/* Busy routes list a dozen carriers or more; scroll rather than grow down
-   the screen. */
+.route-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 8px;
+  color: var(--route-action);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.route-action:hover {
+  background: var(--route-wash);
+}
+
 .route-airlines-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  max-height: 220px;
-  margin: 0 -6px;
+  margin: 6px -6px 0;
   padding: 0;
-  overflow-y: auto;
-
   list-style: none;
 }
 
@@ -165,7 +139,7 @@
   align-items: center;
   gap: 10px;
 
-  padding: 4px 6px;
+  padding: 6px;
 
   border-radius: 8px;
 }
@@ -179,7 +153,7 @@
   flex: 1 1 auto;
 
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -193,13 +167,22 @@
   border: 1px solid var(--panel-border);
   border-radius: 999px;
 
-  color: var(--text-muted);
-  font-size: 9px;
+  color: var(--text-secondary);
+  font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.airline-row:has(.airline-days) {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
 .airline-days {
+  box-sizing: border-box;
+  order: 1;
+  width: 100%;
+  padding-left: 34px;
   display: flex;
   flex-shrink: 0;
   gap: 3px;

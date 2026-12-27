@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ALLIANCES, DAYS_OF_WEEK, type AirlineService } from "../../api/flights";
 import AirlineLogo from "./AirlineLogo";
 
@@ -37,12 +38,14 @@ function OperatingDays({ service }: { service: AirlineService }) {
 // The airlines flying one route: logo, name, days (once schedules exist) and
 // alliance.
 function AirlineServices({ services }: { services: AirlineService[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const remaining = services.length - 3;
   return (
     <ul className="route-airlines-list">
-      {services.map((service) => (
+      {(expanded ? services : services.slice(0, 3)).map((service) => (
         <li className="airline-row" key={service.airline.iata ?? service.airline.name}>
           <AirlineLogo airline={service.airline} />
-          <span className="airline-name">{service.airline.name}</span>
+          <span className="airline-name" title={service.airline.name}>{service.airline.name}</span>
           <OperatingDays service={service} />
           {service.airline.alliance && (
             <span className="airline-alliance">
@@ -51,6 +54,14 @@ function AirlineServices({ services }: { services: AirlineService[] }) {
           )}
         </li>
       ))}
+      {remaining > 0 && (
+        <li>
+          <button type="button" className="route-action" aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? "Show fewer" : `+ ${remaining} more ${remaining === 1 ? "airline" : "airlines"}`}
+          </button>
+        </li>
+      )}
     </ul>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import GameMap, { type GameMapHandle } from "../features/game/GameMap";
+import { GamepadIcon } from "../features/game/icons";
 import {
   GameOver,
   GamePlay,
@@ -21,7 +22,7 @@ import {
   type Difficulty,
   type GamePuzzle,
 } from "../api/flights";
-import logo from "../assets/branding/logo.png";
+import logo from "/flight-companion.svg";
 
 import "./MapPage.css";
 import "./GamePage.css";
@@ -328,13 +329,20 @@ function GamePage({ active }: { active: boolean }) {
       />
 
       <div className="game-overlay">
-        <nav className="map-navbar game-navbar" aria-label="Main navigation">
+        <nav className="explore-nav" aria-label="Main navigation">
           <Link className="navbar-brand" to="/">
             <img src={logo} alt="" className="navbar-logo" />
             Flight Companion
           </Link>
-          <h1 className="game-navbar-title">Route game</h1>
+          <h1 className="game-navbar-title">
+            <GamepadIcon />
+            Route game
+          </h1>
           <Link className="navbar-link" to="/map">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />
+            </svg>
             Explore map
           </Link>
         </nav>

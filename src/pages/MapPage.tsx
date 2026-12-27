@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import FlightMap from "../features/map/FlightMap";
+import { GamepadIcon } from "../features/game/icons";
 import AirportSearchInput from "../features/airports/AirportSearchInput";
 import RouteInfoPanel from "../features/route/RouteInfoPanel";
 import ConnectionsPanel from "../features/route/ConnectionsPanel";
@@ -17,7 +18,7 @@ import {
   type Route,
   type RouteFilters,
 } from "../api/flights";
-import logo from "../assets/branding/logo.png";
+import logo from "/flight-companion.svg";
 import { useIsMobile } from "../styles/useIsMobile";
 
 import "./MapPage.css";
@@ -59,6 +60,16 @@ function MapPage({ active }: { active: boolean }) {
   function selectArrival(airport: Airport) {
     setArrivalAirport(airport);
     setFirstSelectedRole((role) => role ?? "arrival");
+  }
+
+  function swapAirports() {
+    setDepartureAirport(arrivalAirport);
+    setArrivalAirport(departureAirport);
+    // Keep the same airport as the anchor of the network on the map.
+    setFirstSelectedRole((role) =>
+      role === null ? null : role === "departure" ? "arrival" : "departure",
+    );
+    setClosedPanel(null);
   }
 
   function clearDeparture() {
@@ -227,23 +238,38 @@ function MapPage({ active }: { active: boolean }) {
       />
 
       <div className="map-overlay">
-        <nav className="map-navbar" aria-label="Main navigation">
+        <nav className="explore-nav" aria-label="Main navigation">
           <Link className="navbar-brand" to="/">
             <img src={logo} alt="" className="navbar-logo" />
             Flight Companion
           </Link>
 
-          <div className="navbar-actions">
+          <div className="route-search" role="group" aria-label="Airport search">
             <AirportSearchInput
               label="From"
+              direction="departure"
               airports={airports}
               selectedAirport={departureAirport}
               onSelect={selectDeparture}
               onClear={clearDeparture}
             />
 
+            <button
+              type="button"
+              className="route-swap"
+              aria-label="Swap airports"
+              disabled={!departureAirport && !arrivalAirport}
+              onClick={swapAirports}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h17l-4-4M21 16H4l4 4" />
+              </svg>
+            </button>
+
             <AirportSearchInput
               label="To"
+              direction="arrival"
               airports={airports}
               selectedAirport={arrivalAirport}
               onSelect={selectArrival}
@@ -252,6 +278,7 @@ function MapPage({ active }: { active: boolean }) {
           </div>
 
           <Link className="navbar-link" to="/play">
+            <GamepadIcon />
             Route game
           </Link>
         </nav>
@@ -293,6 +320,7 @@ function MapPage({ active }: { active: boolean }) {
 
         {departureAirport && arrivalAirport && noDirectRoute && !panelClosed && (
           <ConnectionsPanel
+            key={routeKey}
             departureAirport={departureAirport}
             arrivalAirport={arrivalAirport}
             result={currentItineraries?.data ?? null}

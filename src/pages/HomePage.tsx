@@ -12,7 +12,7 @@ import {
 } from "../api/flights";
 import { haversineDistanceKm } from "../data/geo";
 import NetworkGlobe from "../features/landing/NetworkGlobe";
-import logo from "../assets/branding/logo.png";
+import logo from "/flight-companion.svg";
 
 import "./HomePage.css";
 

@@ -31,12 +31,11 @@ function RoutePass({ departure, arrival, above, below }: RoutePassProps) {
 
       <div className="route-pass-middle">
         <span className="route-pass-duration">{above}</span>
-        <span className="route-pass-line" aria-hidden="true">
-          <svg viewBox="0 0 24 24" className="route-pass-plane">
-            {/* Material Design "flight" icon (Apache 2.0), nose up; CSS turns it east. */}
-            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
-          </svg>
-        </span>
+        <svg width="94" height="22" viewBox="0 0 94 22" aria-hidden="true">
+          <path d="M1 17Q18 11 34 10M60 10Q76 11 93 17"
+            fill="none" stroke="#a8d7ff" strokeWidth="1.5" strokeDasharray="3 3" />
+          <path fill="currentColor" d="M57 10q0 1.6-3 1.6h-4L45 20h-2l2-8.5-5-.5-2 3h-1l.6-4-.6-4h1l2 3 5-.5L43 0h2l5 8.4h4q3 0 3 1.6Z" />
+        </svg>
         <span className="route-pass-distance">{below}</span>
       </div>
 

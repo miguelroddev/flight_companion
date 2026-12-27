@@ -21,7 +21,7 @@
   pointer-events: none;
 }
 
-.game-overlay > * {
+.game-overlay > :not(.explore-nav) {
   flex-shrink: 0;
   pointer-events: auto;
 }
@@ -33,7 +33,19 @@
   overflow-y: auto;
 }
 
+@media (min-width: 761px) {
+  .game-page .explore-nav {
+    grid-template-columns: 1fr auto 1fr;
+  }
+}
+
 .game-navbar-title {
+  display: flex;
+  justify-self: center;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
   margin: 0;
 
   color: var(--text-primary);
@@ -42,6 +54,10 @@
   font-weight: 700;
   letter-spacing: normal;
   line-height: 1.2;
+}
+
+.game-navbar-title svg {
+  color: var(--route-selected);
 }
 
 /* Phones (MOBILE_MEDIA_QUERY in src/styles/breakpoints.ts): navbar, map and
@@ -57,17 +73,6 @@
 
   .game-overlay {
     display: contents;
-  }
-
-  /* Over MapPage.css's phone navbar, which stacks for the search boxes. */
-  .game-page .game-navbar {
-    order: 1;
-
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-
-    padding: 8px 10px;
   }
 
   .game-navbar-title {
