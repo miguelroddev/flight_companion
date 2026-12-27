@@ -37,5 +37,8 @@ backend/data/
 # Database dumps produced by scripts/push-data.ps1
 *.sql
 
+# Cloudflare: local KV data and build state
+.wrangler
+
 # Local secrets
 .env
