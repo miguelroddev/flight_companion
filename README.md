@@ -52,6 +52,7 @@ An earlier version ran FastAPI and PostgreSQL in Docker on AWS EC2. It is in the
 | `GET /api/airports` | Every airport, or those the filtered routes serve |
 | `GET /api/airports/{iata}` | One airport |
 | `GET /api/airports/{iata}/routes?direction=outbound` | Airports with a direct flight from it, or to it with `inbound` |
+| `GET /api/top-hub` | The airport with direct flights to the most others, and how many |
 | `GET /api/routes?from=LIS&to=MUC` | The airlines flying a route |
 | `GET /api/itineraries?from=LIS&to=NRT` | Ways there with one stop, or two if there are none |
 | `GET /api/network?airline=TP` | Every pair of airports the chosen airlines fly between |

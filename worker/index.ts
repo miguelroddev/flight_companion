@@ -7,6 +7,7 @@ import {
   getAirline,
   getAirport,
   getRoute,
+  getTopHub,
   listAirports,
   listConnectedAirports,
   listItineraries,
@@ -36,6 +37,7 @@ function answer(network: Network, path: string[], params: URLSearchParams): unkn
       if (resource === "routes") return getRoute(network, params);
       if (resource === "itineraries") return listItineraries(network, params);
       if (resource === "network") return listNetwork(network, params);
+      if (resource === "top-hub") return getTopHub(network);
       break;
     case 2:
       if (resource === "airports") return getAirport(network, code);

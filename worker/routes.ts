@@ -7,6 +7,7 @@ import type {
   Itinerary,
   Route,
   RouteDirection,
+  TopHub,
 } from "../src/api/flights.ts";
 import { routeFilter, type RouteFilter } from "./filters.ts";
 import { choiceParam, HttpError, requiredParam } from "./http.ts";
@@ -75,6 +76,24 @@ export function listConnectedAirports(
     }
   }
   return airportsAt(network, connected);
+}
+
+// The airport with direct flights to the most others; the first by code on a tie.
+export function getTopHub(network: Network): TopHub {
+  const { destination } = network.routes;
+  let top: TopHub | null = null;
+  network.airports.forEach((airport, index) => {
+    // An airport's routes are sorted by destination, so the airlines flying to
+    // the same one are next to each other.
+    let destinations = 0;
+    const first = network.firstRoute[index];
+    for (let route = first; route < network.firstRoute[index + 1]; route++) {
+      if (route === first || destination[route] !== destination[route - 1]) destinations++;
+    }
+    if (top === null || destinations > top.destinations) top = { airport, destinations };
+  });
+  if (top === null) throw new HttpError(404, "No airports");
+  return top;
 }
 
 // All airline services flying departure -> arrival (one direction only).

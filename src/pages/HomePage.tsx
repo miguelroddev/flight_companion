@@ -6,9 +6,11 @@ import {
   fetchAirports,
   fetchConnectedAirports,
   fetchGamePuzzle,
+  fetchTopHub,
   NO_FILTERS,
   type Airport,
   type GamePuzzle,
+  type TopHub,
 } from "../api/flights";
 import { haversineDistanceKm } from "../data/geo";
 import NetworkGlobe from "../features/landing/NetworkGlobe";
@@ -132,8 +134,7 @@ function HomePage() {
   const [airlineCount, setAirlineCount] = useState<number | null>(null);
   const [daily, setDaily] = useState<GamePuzzle | null>(null);
   const [arcs, setArcs] = useState<[Airport, Airport][]>(NO_ARCS);
-  // The busiest hub and how many airports it flies to, for the map's card.
-  const [topHub, setTopHub] = useState<{ airport: Airport; destinations: number } | null>(null);
+  const [topHub, setTopHub] = useState<TopHub | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -145,6 +146,7 @@ function HomePage() {
       .then((airlines) => setAirlineCount(airlines.length))
       .catch(report);
     fetchGamePuzzle("medium", { daily: true }, controller.signal).then(setDaily).catch(report);
+    fetchTopHub(controller.signal).then(setTopHub).catch(report);
     return () => controller.abort();
   }, []);
 
@@ -170,8 +172,6 @@ function HomePage() {
             .map(({ destination }): [Airport, Airport] => [hub, destination]),
         ),
       );
-      const [first] = results;
-      if (first) setTopHub({ airport: first.hub, destinations: first.destinations.length });
     });
     return () => controller.abort();
   }, [airports]);
@@ -277,7 +277,7 @@ function HomePage() {
             <p className="landing-fact">
               <strong>{topHub.destinations.toLocaleString("en-US")}</strong> airports
               reachable nonstop from {topHub.airport.city || topHub.airport.name} (
-              {topHub.airport.iata}), the airport with the most routes on the map.
+              {topHub.airport.iata}), more than from any other airport on the map.
             </p>
           )}
           <Link to="/map" className="landing-card-link">

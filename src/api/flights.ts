@@ -60,6 +60,10 @@ export type Itineraries = {
   itineraries: Itinerary[];
 };
 
+// The airport with direct flights to the most others, each counted once however
+// many airlines fly there. Not the one with the highest routeCount.
+export type TopHub = { airport: Airport; destinations: number };
+
 export type RouteDirection = "outbound" | "inbound";
 
 export type Alliance = "star_alliance" | "oneworld" | "skyteam";
@@ -188,6 +192,10 @@ export function fetchConnectedAirports(
     `/api/airports/${encodeURIComponent(iata)}/routes?${params}`,
     signal,
   );
+}
+
+export function fetchTopHub(signal?: AbortSignal): Promise<TopHub> {
+  return getJson("/api/top-hub", signal);
 }
 
 // Airport pairs flown by the filtered airlines, one per pair whichever way
