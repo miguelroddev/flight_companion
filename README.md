@@ -43,7 +43,7 @@ Browser
 
 There is no database. The data is read-only and small, so the Worker loads all of it once and answers every request from memory: scanning all 89,183 routes takes about a millisecond. The routes are stored as packed 16-bit columns that need no parsing (`worker/network.ts`).
 
-An earlier version ran FastAPI and PostgreSQL in Docker on AWS EC2. It is in the git history, up to commit `c094a7a`.
+An earlier version ran FastAPI and PostgreSQL in Docker on AWS EC2. It is in the git history, up to commit `2c629dc`.
 
 ### API
 
