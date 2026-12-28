@@ -95,6 +95,10 @@ const PIN_LAYER_ID = "airport-pins";
 const PIN_HIT_LAYER_ID = "airport-pins-hit";
 const PIN_HIT_LAYER_IDS = [PIN_HIT_LAYER_ID];
 
+// An airport with no routes to frame is shown with the region around it, not
+// at the map's closest zoom.
+const LONE_AIRPORT_ZOOM = 5;
+
 const NO_AIRPORTS: Airport[] = [];
 
 function FlightMap({
@@ -442,6 +446,7 @@ function FlightMap({
     map.fitBounds(boundsOf(visibleAirports), {
       padding: fitPadding("selection"),
       duration: CAMERA_DURATION,
+      ...(visibleAirports.length === 1 && { maxZoom: LONE_AIRPORT_ZOOM }),
     });
   }, [anchorAirport, airports, connectionsLoaded]);
 

@@ -4,8 +4,8 @@
 //   npm run data:remote   builds it and uploads it to the live site
 //
 // Reads backend/data/airline_routes.json, which convert-refresh.ts makes from a
-// downloaded refresh, and writes backend/data/network.bin. Both stay out of git:
-// the data is kept separate from the code.
+// local refresh, and writes backend/data/network.bin. Both stay out of git:
+// the data stays separate from the code.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { Airline, Airport } from "../src/api/flights.ts";
 import { haversineDistanceKm } from "../src/data/geo.ts";
@@ -30,7 +30,7 @@ type BorrowedAirport = {
 type AirportRow = Omit<Airport, "routeCount">;
 type AirlineIdentity = { iata: string; name: string };
 
-// Airport pairs the borrowed has routes between that no airline flies, checked by
+// Airport pairs the borrowed data has routes between that no airline flies, checked by
 // hand. Dropped in both directions.
 const BOGUS_ROUTES: readonly (readonly [string, string])[] = [
   // Karshi, Uzbekistan to Resende, a small airfield in Brazil: a 19-hour
@@ -59,11 +59,11 @@ const BOGUS_DURATIONS: readonly (readonly [string, string])[] = [
 ];
 
 // No airliner covers the ground faster than this, takeoff and landing included.
-// A shorter flying time is an error in the borrowed (Cancun to Havana in 7
+// A shorter flying time is an error in the borrowed data (Cancun to Havana in 7
 // minutes, mostly time zones) and is left unknown.
 const MAX_SPEED_KMH = 1150;
 
-// Airlines the borrowed names wrongly, checked by hand: the code has moved on to
+// Airlines the borrowed data names wrongly, checked by hand: the code has moved on to
 // another airline.
 const AIRLINE_NAMES: Record<string, string> = {
   BB: "Fly Erbil", // Seaborne Airlines
@@ -75,7 +75,7 @@ const AIRLINE_NAMES: Record<string, string> = {
 const SEABORNE: AirlineIdentity = { iata: "SBS", name: "Seaborne Airlines" };
 const SEABORNE_AIRPORTS = new Set(["SPB", "SSB"]);
 
-// One airport the borrowed lists under two codes, checked by hand (found with
+// One airport the borrowed data lists under two codes, checked by hand (found with
 // close-airports.ts): the first code's routes move onto the second
 // and the first is dropped, so the map shows one pin.
 const AIRPORT_MERGES: Record<string, string> = {
@@ -91,20 +91,20 @@ const AIRPORT_MERGES: Record<string, string> = {
   HBE: "ALY",
 };
 
-// Airports the borrowed describes wrongly, checked by hand: these fields replace
-// the borrowed's.
+// Airports the borrowed data describes wrongly, checked by hand: these fields replace
+// the dataset's.
 const AIRPORT_FIXES: Record<string, Partial<AirportRow>> = {
   // Itilleq's heliport, 45 km south of Sisimiut (its one route), was put on top
   // of Ilulissat airport, 300 km north.
   QJG: { lat: 66.57778, lng: -53.5 },
   // AHA is Maa Mahamaya Airport in Ambikapur, India, as its Alliance Air routes
-  // to Delhi and Kolkata say. The borrowed had it as Naha Air Force Base, on top
+  // to Delhi and Kolkata say. The borrowed data had it as Naha Air Force Base, on top
   // of Okinawa's airport.
   AHA: { name: "Maa Mahamaya Airport", city: "Ambikapur", lat: 22.98725, lng: 83.196139 },
   // Still at the closed airport the code used to belong to (see HBE above).
   ALY: { lat: 30.932481, lng: 29.696462 },
   // ANA is Anambra's airport in Nigeria, as its United Nigeria routes to Lagos
-  // and Abuja say. The borrowed has it as an airstrip in Kenya.
+  // and Abuja say. The borrowed data has it as an airstrip in Kenya.
   ANA: {
     name: "Chinua Achebe International Airport",
     city: "Anambra",
@@ -117,13 +117,13 @@ const AIRPORT_FIXES: Record<string, Partial<AirportRow>> = {
   CXY: { name: "Cat Cay Airport", lat: 25.555, lng: -79.276 },
   // In the right place, under the name of a coast guard station in Alaska.
   SKJ: { name: "Singkawang Airport" },
-  // The borrowed has no coordinates for these. Leshan opened in December 2026.
+  // The borrowed data has no coordinates for these. Leshan opened in December 2026.
   LSG: { lat: 29.4425, lng: 103.7389 },
   DEJ: { lat: 28.121, lng: 108.1631 },
   PSD: { lat: 31.2794, lng: 32.24 },
 };
 
-// The borrowed occasionally yields null, or a stray trailing comma.
+// The borrowed data occasionally yields null, or a stray trailing comma.
 function parseCoordinate(value: string | number | null | undefined): number | null {
   const text = String(value ?? "").split(",")[0].trim();
   const parsed = Number(text);
@@ -133,15 +133,15 @@ function parseCoordinate(value: string | number | null | undefined): number | nu
 // Airports usable as a map pin, by IATA code. Merged-away codes are left out.
 function collectAirports(borrowed: Record<string, BorrowedAirport>): Map<string, AirportRow> {
   const airports = new Map<string, AirportRow>();
-  for (const [iata, borrowed] of Object.entries(borrowed)) {
+  for (const [iata, entry] of Object.entries(borrowed)) {
     if (iata in AIRPORT_MERGES) continue;
-    const lat = AIRPORT_FIXES[iata]?.lat ?? parseCoordinate(borrowed.latitude);
-    const lng = AIRPORT_FIXES[iata]?.lng ?? parseCoordinate(borrowed.longitude);
+    const lat = AIRPORT_FIXES[iata]?.lat ?? parseCoordinate(entry.latitude);
+    const lng = AIRPORT_FIXES[iata]?.lng ?? parseCoordinate(entry.longitude);
     if (lat === null || lng === null) continue;
     airports.set(iata, {
       iata,
-      name: borrowed.name || iata,
-      city: borrowed.city_name || "",
+      name: entry.name || iata,
+      city: entry.city_name || "",
       ...AIRPORT_FIXES[iata],
       lat,
       lng,
@@ -180,11 +180,11 @@ function collectServices(
   const services = new Map<string, Service>();
   const airlines = new Map<string, Airline>();
 
-  for (const [borrowedIata, borrowed] of Object.entries(borrowed)) {
+  for (const [borrowedIata, entry] of Object.entries(borrowed)) {
     // Routes filed under a merged-away code belong to the airport kept.
     const source = AIRPORT_MERGES[borrowedIata] ?? borrowedIata;
     if (!airports.has(source)) continue;
-    for (const route of borrowed.routes ?? []) {
+    for (const route of entry.routes ?? []) {
       if (!route.iata) continue;
       const destination = AIRPORT_MERGES[route.iata] ?? route.iata;
       if (destination === source || !airports.has(destination)) continue;
@@ -231,7 +231,7 @@ function uint16(value: number, what: string): number {
 function main() {
   if (!existsSync(SOURCE)) {
     throw new Error(
-      "backend/data/airline_routes.json not found. Make it from a downloaded refresh with: npm run data:convert",
+      "backend/data/airline_routes.json not found. Make it from a local refresh with: npm run data:convert",
     );
   }
   const borrowed: Record<string, BorrowedAirport> = JSON.parse(readFileSync(SOURCE, "utf8"));

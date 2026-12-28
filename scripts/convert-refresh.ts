@@ -3,7 +3,7 @@
 //   npm run data:convert                        the newest refresh
 //   npm run data:convert -- refresh-20261224    a given one
 //
-// Since December 2026 the borrowed is a folder, backend/data/refresh-<date>, with
+// Since December 2026 the refresh is a folder, backend/data/refresh-<date>, with
 // the list of airports (listing.json) and one page per airport (checkpoints/).
 // This writes them as backend/data/airline_routes.json, replacing it: keep a
 // copy of the old one to compare against.
@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 const DATA = new URL("../backend/data/", import.meta.url);
 const OUTPUT = new URL("airline_routes.json", DATA);
 
-// Airlines the source does not mark as carrying passengers, though they do,
+// Airlines the dataset does not mark as carrying passengers, though they do,
 // checked by hand. Every other unmarked airline is left out: among them are
 // cargo and charter operators, and airlines that only sell others' flights.
 const PASSENGER_AIRLINES = new Set([

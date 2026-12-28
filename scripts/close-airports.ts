@@ -5,7 +5,7 @@
 //
 // Two pins in one place usually mean one of two data problems: one airport
 // listed under two codes (BSL and MLH are both EuroAirport Basel-Mulhouse), or
-// an airport the borrowed put at another airport's coordinates. Further apart,
+// an airport the borrowed data put at another airport's coordinates. Further apart,
 // they are mostly real neighbours: a city's second airport, a seaplane base,
 // two towns either side of a border. Fix what it finds in AIRPORT_MERGES and
 // AIRPORT_FIXES in build-data.ts.

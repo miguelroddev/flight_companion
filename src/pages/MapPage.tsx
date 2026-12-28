@@ -52,12 +52,22 @@ function MapPage({ active }: { active: boolean }) {
   const [firstSelectedRole, setFirstSelectedRole] =
     useState<SelectionRole | null>(null);
 
+  // Picking the airport already at the other end swaps the two, so a route
+  // never goes from an airport to itself.
   function selectDeparture(airport: Airport) {
+    if (airport.iata === arrivalAirport?.iata) {
+      swapAirports();
+      return;
+    }
     setDepartureAirport(airport);
     setFirstSelectedRole((role) => role ?? "departure");
   }
 
   function selectArrival(airport: Airport) {
+    if (airport.iata === departureAirport?.iata) {
+      swapAirports();
+      return;
+    }
     setArrivalAirport(airport);
     setFirstSelectedRole((role) => role ?? "arrival");
   }
@@ -87,7 +97,14 @@ function MapPage({ active }: { active: boolean }) {
   }
 
   function handleAirportClick(airport: Airport) {
-    if (!departureAirport) {
+    const selected = [departureAirport?.iata, arrivalAirport?.iata];
+    if (selected.includes(airport.iata)) return;
+
+    const arrivalsOnly = airport.arrivalsOnly || airport.routeCount === 0;
+    if (!departureAirport && !arrivalAirport && arrivalsOnly) {
+      // As a departure it would lead nowhere, leaving the map empty.
+      selectArrival(airport);
+    } else if (!departureAirport) {
       selectDeparture(airport);
     } else if (!arrivalAirport) {
       selectArrival(airport);

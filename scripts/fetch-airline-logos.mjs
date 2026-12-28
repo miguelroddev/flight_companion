@@ -129,7 +129,7 @@ function md5(buffer) {
 
 function loadOurAirlines() {
   if (!existsSync(DATA_FILE)) {
-    console.error(`${DATA_FILE} not found. Run the importer first.`);
+    console.error(`${DATA_FILE} not found. Run the data import first.`);
     process.exit(1);
   }
   const raw = JSON.parse(readFileSync(DATA_FILE, "utf8"));

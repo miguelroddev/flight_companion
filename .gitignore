@@ -25,8 +25,7 @@ dist-ssr
 *.sw?
 src/assets/generated_stuff/
 
-# Downloaded route data and what scripts/build-data.ts makes of it, kept separate from the
-# code
+# Route data and what scripts/build-data.ts makes of it, kept out of git
 backend/data/
 
 # Database dumps

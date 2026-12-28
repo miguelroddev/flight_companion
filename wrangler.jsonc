@@ -15,8 +15,8 @@
     "run_worker_first": ["/api/*"]
   },
   // Holds the airports, airlines and routes as one file (scripts/build-data.ts).
-  // Kept here rather than among the assets, which come from this public repo:
-  // the data is kept separate from the code.
+  // Kept here rather than among the assets, which come from this public repo;
+  // the data stays separate from the code.
   "kv_namespaces": [{ "binding": "DATA", "id": "e528b8fa4b2c42e7a18620252e1354a6" }],
   "observability": { "enabled": true }
 }

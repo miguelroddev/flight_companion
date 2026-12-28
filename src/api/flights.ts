@@ -6,6 +6,9 @@ export type Airport = {
   lng: number;
   // Outbound route rows: one per airline per destination.
   routeCount: number;
+  // Set in a filtered list of airports when the matching routes only fly into
+  // this one. Unfiltered, a routeCount of 0 says the same.
+  arrivalsOnly?: true;
 };
 
 export type Airline = {

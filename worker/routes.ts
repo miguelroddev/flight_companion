@@ -44,14 +44,22 @@ export function listAirports(network: Network, params: URLSearchParams): Airport
   const filter = routeFilter(network, params);
   if (!filter.active) return network.airports;
 
-  // Served in either direction, so an airport that matching routes only fly
-  // into still gets a pin.
   const { length, source, destination } = network.routes;
-  const served = new Uint8Array(network.airports.length);
+  const departs = new Uint8Array(network.airports.length);
+  const arrives = new Uint8Array(network.airports.length);
   for (let route = 0; route < length; route++) {
-    if (filter.matches(route)) served[source[route]] = served[destination[route]] = 1;
+    if (!filter.matches(route)) continue;
+    departs[source[route]] = 1;
+    arrives[destination[route]] = 1;
   }
-  return network.airports.filter((_, index) => served[index] === 1);
+
+  // Served in either direction, so an airport that matching routes only fly
+  // into still gets a pin, but is marked as such.
+  return network.airports.flatMap((airport, index) => {
+    if (departs[index]) return airport;
+    if (arrives[index]) return { ...airport, arrivalsOnly: true as const };
+    return [];
+  });
 }
 
 // Airports reachable from (outbound) or flying into (inbound) this airport.
@@ -122,7 +130,7 @@ export function getRoute(network: Network, params: URLSearchParams): Route {
     durationMinutes: durations.length > 0 ? Math.min(...durations) : null,
     services: services.map((route) => ({
       airline: network.airlines[network.routes.airline[route]],
-      // The borrowed carries no schedules.
+      // The borrowed data carries no schedules.
       operatingDays: null,
     })),
   };

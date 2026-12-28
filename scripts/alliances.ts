@@ -3,7 +3,7 @@
 // Keyed by IATA code rather than by name: the borrowed data spells names its own
 // way ("LOT - Polish Airlines", "ANA", "TAP Portugal"), but every code maps to
 // exactly one carrier. Each entry still records the name the data uses, as a
-// guard: a code the borrowed later hands to a different airline fails the name
+// guard: a code the borrowed data later hands to a different airline fails the name
 // check and is left untagged instead of silently joining an alliance.
 //
 // Includes full members plus the affiliates that fly under a member's alliance
@@ -48,7 +48,7 @@ const MEMBERS: Record<string, [Alliance, string]> = {
   UA: ["star_alliance", "United Airlines"],
   // oneworld
   // Hawaiian (HA) joined as a full member in April 2026 but is absent from
-  // the borrowed. Philippine Airlines (PR) is a "future member": add it on joining.
+  // the borrowed data. Philippine Airlines (PR) is a "future member": add it on joining.
   AS: ["oneworld", "Alaska Airlines"],
   AA: ["oneworld", "American Airlines"],
   BA: ["oneworld", "British Airways"],
