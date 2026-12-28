@@ -586,6 +586,12 @@
   object-fit: contain;
 }
 
+.landing-footer a {
+  margin-left: 12px;
+
+  color: inherit;
+}
+
 /* ---- Tablets and phones ---- */
 
 @media (max-width: 960px) {

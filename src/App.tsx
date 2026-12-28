@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router";
 import GamePage from "./pages/GamePage";
 import HomePage from "./pages/HomePage";
 import MapPage from "./pages/MapPage";
+import PrivacyPage from "./pages/PrivacyPage";
 import Test from "./pages/Test";
 
 // The explore map and the route game stay mounted once opened, hidden while
@@ -28,6 +29,7 @@ function App() {
     <>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/test" element={<Test />} />
         {/* Drawn below, kept between visits. */}
         <Route path="/map" element={null} />

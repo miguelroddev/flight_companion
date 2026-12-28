@@ -317,6 +317,7 @@ function HomePage() {
       <footer className="landing-footer">
         <img src={logo} alt="" />
         Flight Companion
+        <Link to="/privacy">Privacy</Link>
       </footer>
     </div>
   );

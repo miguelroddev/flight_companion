@@ -1,0 +1,53 @@
+/* The privacy page: the landing page's frame around one column of text. */
+.privacy {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 56px 32px 72px;
+
+  font-size: 17px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.privacy h1 {
+  margin: 0 0 4px;
+
+  color: var(--landing-ink);
+  font-size: clamp(36px, 6vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.privacy h2 {
+  margin: 36px 0 8px;
+
+  color: var(--landing-ink);
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.privacy-updated {
+  margin-bottom: 24px;
+
+  font-size: 14px;
+}
+
+.privacy ul {
+  display: grid;
+  gap: 10px;
+
+  margin: 14px 0;
+  padding-left: 22px;
+}
+
+.privacy a {
+  color: var(--landing-navy);
+}
+
+@media (max-width: 640px) {
+  .privacy {
+    padding: 36px 20px 56px;
+
+    font-size: 16px;
+  }
+}
